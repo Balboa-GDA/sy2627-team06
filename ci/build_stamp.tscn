@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://mfpgkbya1m3k"]
+
+[ext_resource type="Script" uid="uid://byr3e1cvcdk7t" path="res://ci/build_stamp.gd" id="1"]
+
+[node name="BuildStamp" type="CanvasLayer" unique_id=1480376715]
+layer = 100
+script = ExtResource("1")
+
+[node name="Label" type="Label" parent="." unique_id=1149809289]
+modulate = Color(1, 1, 1, 0.6)
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -28.0
+offset_right = -8.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "editor"
+horizontal_alignment = 2

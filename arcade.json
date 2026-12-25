@@ -1,0 +1,8 @@
+{
+  "title": "Capstone Game",
+  "team": "Studio Name",
+  "tagline": "One sentence that makes someone want to play.",
+  "cover": "icon.svg",
+  "controls": "Arrow keys to move, Space to jump",
+  "deck": ""
+}

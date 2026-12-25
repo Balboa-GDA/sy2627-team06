@@ -1,0 +1,22 @@
+# Same line endings on every computer (Windows writes CRLF, Mac writes LF).
+* text=auto eol=lf
+
+# Never try to merge these line by line.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.svg binary
+*.aseprite binary
+*.ase binary
+*.psd binary
+*.kra binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.glb binary
+*.blend binary
+*.zip binary

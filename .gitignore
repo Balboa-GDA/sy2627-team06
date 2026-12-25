@@ -1,0 +1,29 @@
+# Godot's cache. Never commit it: it is rebuilt on every computer.
+.godot/
+# Web builds are made by GitHub, not on your computer.
+build/
+# Written by GitHub just before each build.
+ci/build_info.gd
+ci/build_info.gd.uid
+
+# Mac junk
+.DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+
+# Windows junk
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
+
+# Code editor settings (each person's own)
+.vscode/
+.cursor/
+.idea/
+
+# Leftover temp files
+*.tmp
+*~

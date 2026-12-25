@@ -1,0 +1,103 @@
+# Every push to main builds a playable web version of the game and puts it
+# online at https://<org>.github.io/<repo>/. Other branches don't build: test
+# those in Godot, then merge to main. If a build fails, the last working
+# version stays online.
+# The Godot build tool is our own copy in .github/actions (open source, MIT licensed).
+name: "Build Web Game"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # lets the teacher run it by hand from the Actions tab
+
+# A newer push cancels an older build that's still running.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write      # put the game online
+  id-token: write   # required by GitHub Pages
+
+env:
+  # Must match the Godot on the class computers EXACTLY.
+  # To change it, change it here in the template repo and in every team repo.
+  # Godot 4.8 stable, released Dec 10, 2026.
+  # When 4.8.1 comes out: GODOT_VERSION "4.8.1" (GODOT_FLAVOR stays "stable").
+  GODOT_VERSION: "4.8"
+  GODOT_FLAVOR: "stable"
+  # false: script errors show as warnings and the game still goes online.
+  # true:  any script error stops the build, so the last working version stays online.
+  STRICT_SCRIPTS: "false"
+
+jobs:
+  web:
+    name: Build and put online
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Get the project
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # full history, so the checks can tell if an older Godot saved over 4.8
+
+      - name: Check the project for common problems
+        run: python3 .github/scripts/check_project.py
+
+      - name: Stamp the version into the game
+        run: |
+          mkdir -p build/web ci
+          cat > ci/build_info.gd <<EOF
+          extends RefCounted
+          const BRANCH := "${GITHUB_REF_NAME}"
+          const COMMIT := "$(git rev-parse --short HEAD)"
+          const DATE := "$(TZ=America/Los_Angeles date '+%b %-d, %-I:%M %p')"
+          EOF
+          cat ci/build_info.gd
+
+      - name: Export with Godot ${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}
+        uses: ./.github/actions/godot-export   # our own copy, see .github/actions/README.md
+        with:
+          godot_version: ${{ env.GODOT_VERSION }}
+          godot_flavor: ${{ env.GODOT_FLAVOR }}
+          export_preset: "Web"
+
+      # A failed Godot export doesn't always say so. Make sure the game files really exist.
+      - name: Make sure the web build is complete
+        run: |
+          for f in index.html index.js index.wasm index.pck; do
+            if [ ! -s "build/web/$f" ]; then
+              echo "::error::The export did not make build/web/$f. Open the build log above and look for red ERROR lines."
+              exit 1
+            fi
+          done
+          ls -lh build/web
+
+      # GitHub Pages sites can be at most 1 GB. Warn well before that.
+      - name: Check the build size
+        run: |
+          MB=$(( $(du -sb build/web | cut -f1) / 1000000 ))
+          echo "This build is about $MB MB (GitHub's limit is 1000 MB)."
+          if [ "$MB" -ge 500 ]; then
+            echo "::warning::This build is about $MB MB. GitHub stops putting games online over 1000 MB. Shrink big audio and video files (for example .wav to .ogg) and delete unused art."
+            echo "### Build size" >> "$GITHUB_STEP_SUMMARY"
+            echo "⚠️ About $MB MB. GitHub's limit is 1000 MB. Shrink big audio and video files and delete unused art." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Finds GDScript errors (typos, missing functions). Shows them as warnings
+      # on the Actions page; the build still goes online.
+      - name: Look for script errors
+        run: python3 .github/scripts/check_scripts.py build/godot
+
+      - name: Package the game for GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+      - name: Put it online
+        id: deploy
+        uses: actions/deploy-pages@v5

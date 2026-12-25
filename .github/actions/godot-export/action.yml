@@ -1,0 +1,80 @@
+name: Godot Export
+description: Export Godot project with the given preset. The destination folder in the preset must exist before running this action.
+inputs:
+  godot_version:
+    description: Godot version to export the project with (e.g. 4.5.1)
+    required: true
+  godot_flavor:
+    description: Godot release flavor to export the project with (e.g. stable, beta1, rc2)
+    required: false
+    default: stable
+  export_preset:
+    description: The export preset to export
+    required: true
+    default: Web
+
+runs:
+  using: composite
+  steps:
+    # Kept in sync by hand with install-godot/action.yml: a composite action
+    # cannot invoke another action in its own repository by relative path, so
+    # only download-godot.sh is shared.
+    - name: Cache Godot Engine download
+      id: cache-godot
+      uses: actions/cache@v6
+      with:
+        path: |
+          build/godot
+          build/._sc_
+        key: godot-engine-${{ inputs.godot_version }}.${{ inputs.godot_flavor }}
+
+    - name: Download Godot Engine
+      if: steps.cache-godot.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.godot_version }}
+        FLAVOR: ${{ inputs.godot_flavor }}
+      run: bash "${GITHUB_ACTION_PATH}/download-godot/download-godot.sh"
+
+    - name: Cache export templates download
+      id: cache-export-templates
+      uses: actions/cache@v6
+      with:
+        path: build/editor_data/export_templates/${{ inputs.godot_version }}.${{ inputs.godot_flavor }}
+        key: godot-export-templates-${{ inputs.godot_version }}.${{ inputs.godot_flavor }}
+
+    - name: Download export templates
+      if: steps.cache-export-templates.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.godot_version }}
+        FLAVOR: ${{ inputs.godot_flavor }}
+      run: |
+        set -ex
+
+        mkdir -p build && cd build
+        # Balboa GDA change: fall back to Godot's official GitHub releases.
+        wget --progress=dot:giga -O export_templates.tpz "https://downloads.godotengine.org/?version=${VERSION}&flavor=${FLAVOR}&slug=export_templates.tpz&platform=templates" \
+          || wget --progress=dot:giga -O export_templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${VERSION}-${FLAVOR}/Godot_v${VERSION}-${FLAVOR}_export_templates.tpz"
+        unzip export_templates.tpz
+        rm export_templates.tpz
+
+        mkdir -p editor_data/export_templates
+        mv templates "editor_data/export_templates/${VERSION}.${FLAVOR}"
+
+    - name: Cache .godot directory
+      uses: actions/cache@v6
+      if: ${{ github.event_name != 'release' }}
+      with:
+        path: |
+          .godot
+        key: ${{ runner.os }}-dotgodot-${{ inputs.godot_version }}.${{ inputs.godot_flavor }}-${{ hashFiles('**/*.import') }}
+        restore-keys: |
+          ${{ runner.os }}-dotgodot-${{ inputs.godot_version }}.${{ inputs.godot_flavor }}-
+
+    - name: Export
+      shell: bash
+      run: |
+        build/godot --headless --verbose --path . --export-release "${EXPORT_PRESET:?export_preset must be set}"
+      env:
+        EXPORT_PRESET: ${{ inputs.export_preset }}
