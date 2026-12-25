@@ -2,11 +2,9 @@
 
 _Change this to your studio and game names. Then change the About box too: on your repo's main page, click the gear next to **About**. Keep the website link that's already there; it's your play link._
 
-- **▶ Play our game:** https://ORG.github.io/REPO/
-- **📋 Our board:** BOARD_URL
+- **▶ Play our game:** https://balboa-gda.github.io/sy2627-team06/
+- **📋 Our board:** https://github.com/orgs/balboa-gda/projects/10
 - **🎤 Our presentation deck:** _add the link here in spring_
-
-_(Your teacher fills in the first two links when the repo is made.)_
 
 **See your newest version:**
 
